@@ -1,6 +1,6 @@
 # ✦ PrepAI
 
-**AI-Powered Interview Preparation Platform** — built with the MERN stack and Google Gemini AI.
+AI-Powered Interview Preparation Platform** — built with the MERN stack and Google Gemini AI.
 
 PrepAI analyzes a job description alongside your resume (or a quick self-description) and generates a complete, personalized interview prep strategy in seconds: tailored technical and behavioral questions, a match score against the role, identified skill gaps, and a 7-day preparation roadmap.
 
