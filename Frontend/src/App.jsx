@@ -4,6 +4,7 @@ import { AuthProvider } from "./features/auth/auth.context"
 import { InterviewProvider } from "./features/interview/interview.context"
 import { Toaster } from "react-hot-toast"
 import "./style.scss"
+import "./style/v2-night.scss"
 
 function App() {
   return (
