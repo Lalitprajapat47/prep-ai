@@ -109,6 +109,8 @@ const Home = () => {
 
     const handleGenerateReport = async () => {
         const resumeFile = resumeInputRef.current.files[0]
+        if (!jobDescription.trim()) return toast.error('Add the target job description first.')
+        if (!resumeFile && !selfDescription.trim()) return toast.error('Upload a PDF resume or add a short self-description.')
         const data = await generateReport({ jobDescription, selfDescription, resumeFile })
         if (data?._id) navigate(`/interview/${data._id}`)
         
@@ -119,6 +121,10 @@ const Home = () => {
         setDragOver(false)
         const file = e.dataTransfer.files[0]
         if (file) {
+            if (file.type !== 'application/pdf' || file.size > 3 * 1024 * 1024) {
+                toast.error('Choose a PDF file smaller than 3 MB.')
+                return
+            }
             const dt = new DataTransfer()
             dt.items.add(file)
             resumeInputRef.current.files = dt.files
@@ -224,10 +230,19 @@ const Home = () => {
                                     }
                                 </span>
                                 <p className='dropzone__title'>{fileName || 'Click to upload or drag & drop'}</p>
-                                <p className='dropzone__subtitle'>{fileName ? '✓ File ready' : 'PDF or DOCX (Max 5MB)'}</p>
+                                <p className='dropzone__subtitle'>{fileName ? '✓ File ready' : 'PDF only (Max 3MB)'}</p>
                                 <input
-                                    ref={resumeInputRef} hidden type='file' id='resume' name='resume' accept='.pdf,.docx'
-                                    onChange={(e) => setFileName(e.target.files[0]?.name || null)}
+                                    ref={resumeInputRef} hidden type='file' id='resume' name='resume' accept='.pdf,application/pdf'
+                                    onChange={(e) => {
+                                        const file = e.target.files[0]
+                                        if (file && (file.type !== 'application/pdf' || file.size > 3 * 1024 * 1024)) {
+                                            toast.error('Choose a PDF file smaller than 3 MB.')
+                                            e.target.value = ''
+                                            setFileName(null)
+                                            return
+                                        }
+                                        setFileName(file?.name || null)
+                                    }}
                                 />
                             </label>
                         </div>

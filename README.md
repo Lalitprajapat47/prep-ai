@@ -1,6 +1,6 @@
 # ✦ PrepAI
 
-**AI-Powered Interview Preparation Platform** — built with the MERN stack and Google Gemini AI.
+**AI-Powered Career Preparation Platform** — built with the MERN stack and multi-provider AI support.
 
 PrepAI analyzes a job description alongside your resume (or a quick self-description) and generates a complete, personalized interview prep strategy in seconds: tailored technical and behavioral questions, a match score against the role, identified skill gaps, and a 7-day preparation roadmap.
 
@@ -17,9 +17,9 @@ PrepAI analyzes a job description alongside your resume (or a quick self-descrip
 ## ✨ Features
 
 - 🔐 **Secure Authentication** — JWT-based auth with bcrypt password hashing and token blacklisting on logout
-- 📄 **Resume Upload** — Accepts PDF/DOCX resumes, parsed and analyzed by AI
+- 📄 **Resume Upload** — Accepts text-based PDF resumes (max 3 MB)
 - ✍️ **Self-Description Mode** — No resume? Describe your experience and skills instead
-- 🤖 **AI-Generated Interview Plan** — Powered by Google Gemini, with automatic retry and model fallback
+- 🤖 **AI-Generated Interview Plan** — Google Gemini, OpenAI, and Anthropic adapters with configured-provider failover
 - 🎯 **Match Score** — See how well your profile fits the target role (0–100)
 - ❓ **Tailored Questions** — 10 technical + 10 behavioral questions with intention and model answers
 - 🗺️ **7-Day Roadmap** — Daily focus areas and actionable tasks to prepare
@@ -50,7 +50,7 @@ PrepAI analyzes a job description alongside your resume (or a quick self-descrip
 - Zod (AI response schema validation)
 
 **AI**
-- Google Gemini (`gemini-2.5-flash` with automatic fallback to `gemini-2.5-flash-lite`)
+- Google Gemini, OpenAI, and Anthropic (configure one or more server-side keys)
 
 <br/>
 
@@ -87,7 +87,7 @@ GEN-AI/
 
 - Node.js (v18+)
 - MongoDB (local or Atlas)
-- A Google Gemini API key — [Get one here](https://aistudio.google.com/apikey)
+- At least one supported AI provider API key
 
 ### 1. Clone the repository
 
@@ -109,8 +109,13 @@ Create a `.env` file in `Backend/` with:
 PORT=3000
 MONGODB_URI=your_mongodb_connection_string
 JWT_SECRET=your_jwt_secret
-GOOGLE_API_KEY=your_gemini_api_key
+AI_PROVIDER_ORDER=google,openai,anthropic
+GOOGLE_GENAI_API_KEY=your_gemini_api_key
+OPENAI_API_KEY=your_openai_api_key
+ANTHROPIC_API_KEY=your_anthropic_api_key
 ```
+
+Provider keys are optional except that at least one must be configured. See [V2 setup and feature plan](./docs/V2_PLAN.md) for model settings and the product roadmap.
 
 Start the server:
 

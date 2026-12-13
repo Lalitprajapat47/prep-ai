@@ -8,18 +8,26 @@ const interviewReportModel = require("../model/interviewReport.model")
  */
 async function generateInterViewReportController(req, res) {
     try {
-
-        const resumeContent = await (
-            new pdfParse.PDFParse(
-                Uint8Array.from(req.file.buffer)
-            )
-        ).getText()
-
-        const { selfDescription, jobDescription } = req.body
+        const { selfDescription = "", jobDescription = "" } = req.body
+        if (!jobDescription.trim()) {
+            return res.status(400).json({ success: false, message: "Please provide a job description." })
+        }
+        if (jobDescription.length > 5000 || selfDescription.length > 5000) {
+            return res.status(400).json({ success: false, message: "Job description and self-description must be 5,000 characters or less." })
+        }
+        if (!req.file && !selfDescription.trim()) {
+            return res.status(400).json({ success: false, message: "Upload a PDF resume or add a short self-description." })
+        }
+        let resume = ""
+        if (req.file) {
+            const parsed = await (new pdfParse.PDFParse(Uint8Array.from(req.file.buffer))).getText()
+            resume = parsed.text.trim()
+            if (!resume) return res.status(400).json({ success: false, message: "We could not read text from this PDF. Try a text-based PDF or add a self-description." })
+        }
 
         const interViewReportByAi =
             await generateInterviewReport({
-                resume: resumeContent.text,
+                resume,
                 selfDescription,
                 jobDescription
             })
@@ -27,7 +35,7 @@ async function generateInterViewReportController(req, res) {
         const interviewReport =
             await interviewReportModel.create({
                 user: req.user.id,
-                resume: resumeContent.text,
+                resume,
                 selfDescription,
                 jobDescription,
 
@@ -44,6 +52,7 @@ async function generateInterViewReportController(req, res) {
 
     } catch (error) {
 
+        console.error("Interview report generation failed:", error.message)
         return res.status(503).json({
             success: false,
             message: "AI service is temporarily unavailable. Please try again later."
@@ -54,7 +63,8 @@ async function generateInterViewReportController(req, res) {
 async function getInterviewByidController(req, res) {
     const { interviewId } = req.params
 
-    const interviewReport = await interviewReportModel.findById(interviewId)
+    if (!/^[a-f\d]{24}$/i.test(interviewId)) return res.status(404).json({ message: "Interview report not found." })
+    const interviewReport = await interviewReportModel.findOne({ _id: interviewId, user: req.user.id })
 
     if (!interviewReport) {
         return res.status(404).json({
@@ -86,7 +96,8 @@ async function getAllInterviewsReportsController(req, res) {
 async function generateResumePdfController(req, res) {
     const { interviewReportId } = req.params
 
-    const interviewReport = await interviewReportModel.findById(interviewReportId)
+    if (!/^[a-f\d]{24}$/i.test(interviewReportId)) return res.status(404).json({ message: "Interview report not found." })
+    const interviewReport = await interviewReportModel.findOne({ _id: interviewReportId, user: req.user.id })
 
     if (!interviewReport) {
         return res.status(404).json({

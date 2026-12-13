@@ -2,10 +2,12 @@ const mongoose = require('mongoose')
 
 async function connectToDb(){
    try{
-    await mongoose.connect(process.env.MONGO_URI)
+    const uri = process.env.MONGODB_URI || process.env.MONGO_URI
+    if (!uri) throw new Error('Set MONGODB_URI in Backend/.env')
+    await mongoose.connect(uri)
     console.log("connected To DB")
    }catch (err){
-    console.log(err)
+    throw err
    } 
 }
 
