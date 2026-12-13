@@ -63,3 +63,8 @@ export const generateResumePdf = async ({ interviewReportId }) => {
 
     return response.data;
 }
+
+export const getAiProviders = async () => {
+    const response = await api.get('/api/ai/providers')
+    return response.data.providers || []
+}

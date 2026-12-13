@@ -1,15 +1,9 @@
-import Navbar from "./Navbar"
-import { Outlet } from "react-router"
+import { Outlet, useLocation } from 'react-router'
+import Navbar from './Navbar'
 
 const Layout = () => {
-  return (
-    <div style={{ position: 'relative' }}>
-      <Navbar />
-      <div style={{ paddingTop: '60px' }}>
-        <Outlet />
-      </div>
-    </div>
-  )
+    const { pathname } = useLocation()
+    const isAuthPage = pathname === '/login' || pathname === '/register'
+    return isAuthPage ? <Outlet /> : <div className="app-shell"><Navbar /><div className="app-content"><Outlet /></div></div>
 }
-
 export default Layout

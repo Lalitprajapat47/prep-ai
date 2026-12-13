@@ -21,29 +21,59 @@ function authCookieOptions() {
  */
 
 async function registerUserController(req, res) {
-    const { username, email, password } = req.body
+    const username = typeof req.body.username === 'string' ? req.body.username.trim() : ''
+    const email = typeof req.body.email === 'string' ? req.body.email.trim().toLowerCase() : ''
+    const password = typeof req.body.password === 'string' ? req.body.password : ''
     if (!username || !email || !password) {
         return res.status(400).json({
-            message: "Please provide email, username or password"
+            message: "Please provide a username, email, and password"
+        })
+    }
+    if (username.length < 2 || username.length > 40) {
+        return res.status(400).json({ message: "Username must be between 2 and 40 characters" })
+    }
+    if (!/^\S+@\S+\.\S+$/.test(email)) {
+        return res.status(400).json({ message: "Enter a valid email address" })
+    }
+    if (password.length < 8) {
+        return res.status(400).json({ message: "Password must be at least 8 characters" })
+    }
+
+    const emailExists = await userModel.findOne({ email: new RegExp(`^${email.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i') })
+    if (emailExists) {
+        return res.status(409).json({
+            code: "EMAIL_EXISTS",
+            field: "email",
+            message: "This email already has an account. Sign in with it or use another email."
+        })
+    }
+    const usernameExists = await userModel.findOne({ username: new RegExp(`^${username.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i') })
+    if (usernameExists) {
+        return res.status(409).json({
+            code: "USERNAME_TAKEN",
+            field: "username",
+            message: "That username is already in use. Choose a different username."
         })
     }
 
-    const isUserAlreadyExists = await userModel.findOne({
-        $or: [{ username }, { email }]
-    })
-
-    if (isUserAlreadyExists) {
-        return res.status(400).json({
-            message: "Account already exists with this email address or username"
-        })
+    let user
+    try {
+        const hash = await bcrypt.hash(password, 10)
+        user = await userModel.create({ email, username, password: hash })
+    } catch (error) {
+        // Unique indexes are the final authority if two signups race.
+        if (error?.code === 11000) {
+            const field = error.keyPattern?.email || error.keyValue?.email ? 'email' : 'username'
+            return res.status(409).json({
+                code: field === 'email' ? 'EMAIL_EXISTS' : 'USERNAME_TAKEN',
+                field,
+                message: field === 'email'
+                    ? "This email already has an account. Sign in with it or use another email."
+                    : "That username is already in use. Choose a different username."
+            })
+        }
+        throw error
     }
-
-    const hash = await bcrypt.hash(password, 10)
-    const user = await userModel.create({
-        email,
-        username,
-        password: hash
-    })
 
     const token = jwt.sign(
         {
@@ -74,9 +104,12 @@ async function registerUserController(req, res) {
  */
 
 async function loginUserController(req, res) {
-    const { email, password } = req.body
+    const email = typeof req.body.email === 'string' ? req.body.email.trim().toLowerCase() : ''
+    const password = typeof req.body.password === 'string' ? req.body.password : ''
+    if (!email || !password) return res.status(400).json({ message: "Enter your email and password" })
 
-    const user = await userModel.findOne({ email })
+    const escapedEmail = email.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    const user = await userModel.findOne({ email: new RegExp(`^${escapedEmail}$`, 'i') })
 
     if (!user) {
         return res.status(400).json({
