@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import { useState } from 'react'
 import { useNavigate, Link } from 'react-router'
 import { useAuth } from '../hookes/useAuth'
 import '../auth.form.scss'
@@ -13,8 +13,8 @@ const Register = () => {
 
     const handleSubmit = async (e) => {
         e.preventDefault()
-        await handleRegistar({ username, email, password })
-        navigate('/')
+        const success = await handleRegistar({ username, email, password })
+        if (success) navigate('/')
     }
 
     return (

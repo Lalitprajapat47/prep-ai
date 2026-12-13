@@ -5,12 +5,17 @@ const cookieParser = require('cookie-parser')
 app.use(cookieParser())
 const cors = require('cors')
 app.use(cors({
-   origin: [
-        'http://localhost:5173',
-        'https://prep-ai-navy-nine.vercel.app'
-    ],
-    
-    credentials:true
+    origin(origin, callback) {
+        const localDevOrigin = process.env.NODE_ENV !== 'production'
+            && /^http:\/\/(localhost|127\.0\.0\.1):517\d{0,2}$/.test(origin || '')
+        const configuredOrigins = [
+            process.env.FRONTEND_URL,
+            'http://localhost:5173',
+            'https://prep-ai-navy-nine.vercel.app',
+        ].filter(Boolean)
+        callback(null, !origin || localDevOrigin || configuredOrigins.includes(origin))
+    },
+    credentials: true,
 }))
 
 // require all route here

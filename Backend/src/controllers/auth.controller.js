@@ -3,6 +3,16 @@ const bcrypt = require('bcrypt')
 const jwt = require('jsonwebtoken')
 const tokenblacklistModel = require('../model/blacklist.model')
 
+function authCookieOptions() {
+    const secure = process.env.NODE_ENV === 'production'
+    return {
+        httpOnly: true,
+        secure,
+        sameSite: secure ? 'none' : 'lax',
+        maxAge: 24 * 60 * 60 * 1000,
+    }
+}
+
 
 /**
  * @name registerUserController
@@ -44,12 +54,7 @@ async function registerUserController(req, res) {
         { expiresIn: '1d' }
     )
 
-    res.cookie("token", token, {
-        httpOnly: true,
-        secure: true,
-        sameSite: 'none',
-        maxAge: 24 * 60 * 60 * 1000
-    })
+    res.cookie("token", token, authCookieOptions())
 
     res.status(201).json({
         message: "User register successfully",
@@ -94,12 +99,7 @@ async function loginUserController(req, res) {
         { expiresIn: '1d' }
     )
 
-    res.cookie("token", token, {
-        httpOnly: true,
-        secure: true,
-        sameSite: 'none',
-        maxAge: 24 * 60 * 60 * 1000
-    })
+    res.cookie("token", token, authCookieOptions())
     res.status(200).json({
         message: "User login successfully",
         user: {
@@ -123,11 +123,9 @@ async function logoutUserController(req, res) {
         await tokenblacklistModel.create({ token })
     }
 
-    res.clearCookie("token", {
-        httpOnly: true,
-        secure: true,
-        sameSite: 'none'
-    })
+    const clearOptions = authCookieOptions()
+    delete clearOptions.maxAge
+    res.clearCookie("token", clearOptions)
 
     res.status(200).json({
         message: "User logout successfully"

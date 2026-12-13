@@ -7,6 +7,11 @@ export const useAuth = () => {
 
     const context = useContext(AuthContext)
     const { user, setUser, loading, setLoading } = context
+    const getAuthErrorMessage = (error, fallback) => {
+        if (error?.response?.data?.message) return error.response.data.message
+        if (error?.request) return "Cannot reach the PrepAI server. Check that the backend is running."
+        return fallback
+    }
 
     const handleLogin = async ({ email, password }) => {
         setLoading(true)
@@ -15,10 +20,12 @@ export const useAuth = () => {
             if (data && data.user) {
                 setUser(data.user)
                 toast.success(`Welcome back, ${data.user.username}!`)
+                return true
             }
-        } catch (err) {
-            const msg = err?.response?.data?.message || "Invalid email or password"
-            toast.error(msg)
+            return false
+        } catch (error) {
+            toast.error(getAuthErrorMessage(error, "Invalid email or password"))
+            return false
         } finally {
             setLoading(false)
         }
@@ -31,10 +38,12 @@ export const useAuth = () => {
             if (data && data.user) {
                 setUser(data.user)
                 toast.success(`Welcome to PrepAI, ${data.user.username}!`)
+                return true
             }
-        } catch (err) {
-            const msg = err?.response?.data?.message || "Registration failed. Try again."
-            toast.error(msg)
+            return false
+        } catch (error) {
+            toast.error(getAuthErrorMessage(error, "Registration failed. Try again."))
+            return false
         } finally {
             setLoading(false)
         }
@@ -46,7 +55,7 @@ export const useAuth = () => {
             await logout()
             setUser(null)
             toast.success("Logged out successfully")
-        } catch (err) {
+        } catch {
             toast.error("Something went wrong while logging out")
         } finally {
             setLoading(false)
